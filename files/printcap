@@ -1,0 +1,17 @@
+# Local queue: runs Ghostscript filter
+lp|hl2375dw:\
+	:lp=/dev/null:\
+	:sd=/var/spool/output/hl2375dw:\
+	:lf=/var/log/lpd-errs:\
+	:if=/usr/local/libexec/gs-hl2375dw:\
+	:mx#0:\
+	:sh:
+
+# Remote queue: forwards raw stream to HL-L2375DW
+hl2375dw-raw:\
+	:rm=192.168.1.13:\
+	:rp=BINARY_P1:\
+	:sd=/var/spool/output/hl2375dw-raw:\
+	:lf=/var/log/lpd-errs:\
+	:mx#0:\
+	:sh:
