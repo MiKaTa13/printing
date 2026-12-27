@@ -1,4 +1,4 @@
-## Printig on OpenBSD with lpd (no CUPS)
+## Printig *pdf on OpenBSD with lpd (no CUPS)
 
 enanle lpd daemon `doas rcctl enable lpd`
 

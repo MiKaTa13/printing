@@ -1,32 +1,36 @@
 #!/bin/sh
 set -eu
 
-# printcap filter for printing pdf with native OpenBSD lpd.
-# sending formated data to 9100 (raw network printing) with netcat.
-# external dependencies: mktemp, ghostscript, netcat, iconv.
-PRINTER_HOST="192.168.1.13"
-PRINTER_PORT="9100"
+# printcap filter for printing pdf with native OpenBSD lpd
+# on Brother HL2375DW
 
 TMP=$(mktemp /tmp/lpd_gs.XXXXXX)
-trap 'rm -f "$TMP"' EXIT
-cat >"$TMP"
+OUT=$(mktemp /tmp/lpd_out.XXXXXX)
+trap 'rm -f "$TMP" "$OUT"' EXIT
 
-magic=$(dd if="$TMP" bs=5 count=1 2>/dev/null || true)
+cat >"$TMP"
+[ -s "$TMP" ] || exit 0
+
+magic=$(LC_ALL=C dd if="$TMP" bs=5 count=1 2>/dev/null || true)
 
 case "$magic" in
-    '%PDF-'|'%!PS-'*)
-        /usr/local/bin/gs \
-            -dSAFER -dNOPAUSE -dBATCH -q \
-            -sDEVICE=pxlmono \
-            -r600x600 \
-            -sPAPERSIZE=a4 \
-            -sOutputFile=- \
-            "$TMP" | nc -N -w 30 "$PRINTER_HOST" "$PRINTER_PORT"
-        ;;
-    *)
-        {
-            awk '{ printf "%s\r\n", $0 }' "$TMP" | iconv -s -f UTF-8 -t ASCII//TRANSLIT -
-            printf '\f'
-        } | nc -N -w 30 "$PRINTER_HOST" "$PRINTER_PORT"
-        ;;
+'%PDF-'*|'%!PS-'*)
+	# rendering it into a 600 dpi black-and-white A4 PCL XL (pxlmono) byte stream.
+	/usr/local/bin/gs \
+		-dSAFER -dNOPAUSE -dBATCH -q \
+		-sDEVICE=pxlmono \
+		-r600x600 \
+		-sPAPERSIZE=a4 \
+		-sOutputFile="$OUT" \
+		"$TMP"
+	;;
+*)
+	# Plain text converted to ASCII
+	{
+		awk '{ printf "%s\r\n", $0 }' "$TMP" | iconv -f UTF-8 -t ASCII//TRANSLIT 2>/dev/null || cat "$TMP"
+		printf '\f'
+	} >"$OUT"
+	;;
 esac
+
+/usr/bin/lpr -P hl2375dw-raw "$OUT"
